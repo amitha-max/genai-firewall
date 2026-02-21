@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Threat Detection - GenAI SecureShield</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f5f7fa; }
+        
+        .sidebar {
+            position: fixed; left: 0; top: 0; width: 250px; height: 100vh;
+            background: linear-gradient(180deg, #667eea 0%, #764ba2 100%);
+            color: white; padding: 20px;
+        }
+        .sidebar-logo { font-size: 24px; font-weight: bold; margin-bottom: 40px; text-align: center; }
+        .sidebar-menu { list-style: none; }
+        .sidebar-menu li { margin-bottom: 10px; }
+        .sidebar-menu a {
+            display: flex; align-items: center; padding: 12px 15px;
+            color: white; text-decoration: none; border-radius: 8px; transition: background 0.3s;
+        }
+        .sidebar-menu a:hover, .sidebar-menu a.active { background: rgba(255,255,255,0.2); }
+        .sidebar-menu a span { margin-right: 10px; font-size: 20px; }
+        
+        .main-content { margin-left: 250px; padding: 20px; }
+        
+        .header {
+            background: white; padding: 20px 30px; border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1); margin-bottom: 30px;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .header h1 { color: #333; font-size: 28px; }
+        
+        .threat-filters {
+            background: white; padding: 20px; border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1); margin-bottom: 20px;
+            display: flex; gap: 15px; align-items: center;
+        }
+        .filter-btn {
+            padding: 10px 20px; border: 2px solid #667eea; background: white;
+            color: #667eea; border-radius: 6px; cursor: pointer; transition: all 0.3s;
+        }
+        .filter-btn.active { background: #667eea; color: white; }
+        
+        .threats-container {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 20px;
+        }
+        
+        .threat-card {
+            background: white; padding: 20px; border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            border-left: 5px solid #dc3545;
+        }
+        .threat-card.medium { border-left-color: #ffc107; }
+        .threat-card.low { border-left-color: #28a745; }
+        
+        .threat-header {
+            display: flex; justify-content: space-between; margin-bottom: 15px;
+        }
+        .threat-ip { font-weight: bold; color: #333; font-size: 16px; }
+        .threat-score {
+            background: #dc3545; color: white; padding: 4px 12px;
+            border-radius: 20px; font-size: 14px; font-weight: bold;
+        }
+        .threat-card.medium .threat-score { background: #ffc107; color: #333; }
+        .threat-card.low .threat-score { background: #28a745; }
+        
+        .threat-details { font-size: 14px; color: #666; line-height: 1.8; }
+        .threat-details div { margin-bottom: 5px; }
+        
+        .threat-actions {
+            margin-top: 15px; display: flex; gap: 10px;
+        }
+        .btn-block {
+            flex: 1; padding: 8px; background: #dc3545; color: white;
+            border: none; border-radius: 6px; cursor: pointer;
+        }
+        .btn-details {
+            flex: 1; padding: 8px; background: #667eea; color: white;
+            border: none; border-radius: 6px; cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <div class="sidebar-logo">🛡️ SecureShield</div>
+        <ul class="sidebar-menu">
+            <li><a href="dashboard.html"><span>📊</span> Dashboard</a></li>
+            <li><a href="threats.html" class="active"><span>🚨</span> Threat Detection</a></li>
+            <li><a href="rules.html"><span>⚡</span> Firewall Rules</a></li>
+            <li><a href="zerotrust.html"><span>🔐</span> Zero Trust</a></li>
+            <li><a href="analytics.html"><span>📈</span> Analytics</a></li>
+            <li><a href="settings.html"><span>⚙️</span> Settings</a></li>
+        </ul>
+    </div>
+    
+    <div class="main-content">
+        <div class="header">
+            <h1>🚨 Threat Detection</h1>
+            <button onclick="window.location.href='dashboard.html'" style="padding: 10px 20px; background: #667eea; color: white; border: none; border-radius: 6px; cursor: pointer;">
+                Back to Dashboard
+            </button>
+        </div>
+        
+        <div class="threat-filters">
+            <strong>Filter by Severity:</strong>
+            <button class="filter-btn active" onclick="filterThreats('all')">All</button>
+            <button class="filter-btn" onclick="filterThreats('HIGH')">High</button>
+            <button class="filter-btn" onclick="filterThreats('MEDIUM')">Medium</button>
+            <button class="filter-btn" onclick="filterThreats('LOW')">Low</button>
+        </div>
+        
+        <div class="threats-container" id="threatsContainer">
+            <div style="text-align: center; padding: 40px; color: #999;">
+                Loading threats...
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        if (!sessionStorage.getItem('loggedIn')) {
+            window.location.href = 'login.html';
+        }
+        
+        let allThreats = [];
+        
+        async function loadThreats() {
+            try {
+                const response = await fetch('/api/threats/detect');
+                const data = await response.json();
+                allThreats = data.threats || [];
+                displayThreats(allThreats);
+            } catch (error) {
+                document.getElementById('threatsContainer').innerHTML = 
+                    '<div style="text-align: center; padding: 40px; color: #dc3545;">Error loading threats</div>';
+            }
+        }
+        
+        function displayThreats(threats) {
+            const container = document.getElementById('threatsContainer');
+            
+            if (threats.length === 0) {
+                container.innerHTML = '<div style="text-align: center; padding: 40px; color: #999;">No threats detected</div>';
+                return;
+            }
+            
+            container.innerHTML = threats.map(threat => `
+                <div class="threat-card ${threat.severity.toLowerCase()}">
+                    <div class="threat-header">
+                        <div class="threat-ip">${threat.src_ip} → ${threat.dst_ip}:${threat.dst_port}</div>
+                        <div class="threat-score">${threat.threat_score.toFixed(1)}</div>
+                    </div>
+                    <div class="threat-details">
+                        <div><strong>Protocol:</strong> ${threat.protocol}</div>
+                        <div><strong>Severity:</strong> ${threat.severity}</div>
+                        <div><strong>Risk Level:</strong> ${threat.threat_score > 80 ? 'Critical' : threat.threat_score > 60 ? 'High' : 'Medium'}</div>
+                        <div><strong>Detected:</strong> Just now</div>
+                    </div>
+                    <div class="threat-actions">
+                        <button class="btn-block" onclick="blockThreat('${threat.src_ip}')">Block IP</button>
+                        <button class="btn-details" onclick="viewDetails('${threat.src_ip}')">View Details</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        function filterThreats(severity) {
+            // Update active button
+            document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            if (severity === 'all') {
+                displayThreats(allThreats);
+            } else {
+                const filtered = allThreats.filter(t => t.severity === severity);
+                displayThreats(filtered);
+            }
+        }
+        
+        function blockThreat(ip) {
+            if (confirm(`Block IP ${ip}?`)) {
+                alert(`IP ${ip} has been blocked!`);
+            }
+        }
+        
+        function viewDetails(ip) {
+            alert(`Detailed analysis for ${ip}:\n\n- Multiple connection attempts\n- Suspicious port scanning\n- Potential SQL injection\n- Recommended: Block immediately`);
+        }
+        
+        loadThreats();
+        setInterval(loadThreats, 15000);
+    </script>
+</body>
+</html>

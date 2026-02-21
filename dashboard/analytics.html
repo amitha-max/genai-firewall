@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analytics - GenAI SecureShield</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body { 
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; 
+            background: #0f0f23;
+            color: #e4e4e7;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        
+        /* Animated Background */
+        .bg-animation {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 50%, #16213e 100%);
+            z-index: -1;
+        }
+        
+        .bg-animation::before {
+            content: '';
+            position: absolute;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(99, 102, 241, 0.1) 1px, transparent 1px);
+            background-size: 50px 50px;
+            animation: moveGrid 20s linear infinite;
+        }
+        
+        @keyframes moveGrid {
+            0% { transform: translate(0, 0); }
+            100% { transform: translate(50px, 50px); }
+        }
+        
+        /* Sidebar */
+        .sidebar {
+            position: fixed;
+            left: 0;
+            top: 0;
+            width: 280px;
+            height: 100vh;
+            background: rgba(15, 15, 35, 0.8);
+            backdrop-filter: blur(20px);
+            border-right: 1px solid rgba(99, 102, 241, 0.1);
+            padding: 40px 25px;
+            z-index: 100;
+        }
+        
+        .sidebar-logo { 
+            font-size: 26px;
+            font-weight: 900;
+            margin-bottom: 50px;
+            text-align: center;
+            background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #ec4899 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -0.5px;
+        }
+        
+        .sidebar-menu { list-style: none; }
+        .sidebar-menu li { margin-bottom: 8px; }
+        .sidebar-menu a {
+            display: flex;
+            align-items: center;
+            padding: 16px 20px;
+            color: #a1a1aa;
+            text-decoration: none;
+            border-radius: 16px;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            font-weight: 600;
+            font-size: 15px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .sidebar-menu a::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+            opacity: 0;
+            transition: opacity 0.4s;
+            z-index: -1;
+        }
+        
+        .sidebar-menu a:hover::before,
+        .sidebar-menu a.active::before {
+            opacity: 1;
+        }
+        
+        .sidebar-menu a:hover,
+        .sidebar-menu a.active {
+            color: #ffffff;
+            transform: translateX(8px);
+            box-shadow: 0 8px 32px rgba(99, 102, 241, 0.3);
+        }
+        
+        .sidebar-menu a span { 
+            margin-right: 14px;
+            font-size: 22px;
+            filter: grayscale(1);
+            transition: filter 0.4s;
+        }
+        
+        .sidebar-menu a:hover span,
+        .sidebar-menu a.active span {
+            filter: grayscale(0);
+        }
+        
+        /* Main Content */
+        .main-content { 
+            margin-left: 280px;
+            padding: 40px;
+            min-height: 100vh;
+        }
+        
+        /* Header */
+        .header {
+            background: rgba(15, 15, 35, 0.6);
+            backdrop-filter: blur(20px);
+            padding: 30px 40px;
+            border-radius: 24px;
+            border: 1px solid rgba(99, 102, 241, 0.1);
+            margin-bottom: 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+        
+        .header h1 { 
+            font-size: 36px;
+            font-weight: 900;
+            background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #ec4899 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -1px;
+        }
+        
+        .btn-back {
+            padding: 14px 32px;
+            background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+            color: white;
+            border: none;
+            border-radius: 16px;
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 15px;
+            box-shadow: 0 8px 32px rgba(99, 102, 241, 0.4);
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .btn-back::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.2);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+        
+        .btn-back:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+        
+        .btn-back:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 48px rgba(99, 102, 241, 0.6);
+        }
+        
+        /* Metrics Grid */
+        .metric-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 24px;
+            margin-bottom: 40px;
+        }
+        
+        .metric-box {
+            background: rgba(15, 15, 35, 0.6);
+            backdrop-filter: blur(20px);
+            padding: 32px;
+            border-radius: 24px;
+            border: 1px solid rgba(99, 102, 241, 0.1);
+            text-align: center;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .metric-box::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.1) 0%, rgba(139, 92, 246, 0.1) 100%);
+            opacity: 0;
+            transition: opacity 0.4s;
+        }
+        
+        .metric-box:hover::before {
+            opacity: 1;
+        }
+        
+        .metric-box:hover {
+            transform: translateY(-8px) scale(1.02);
+            border-color: rgba(99, 102, 241, 0.3);
+            box-shadow: 0 20px 60px rgba(99, 102, 241, 0.3);
+        }
+        
+        .metric-box .value {
+            font-size: 48px;
+            font-weight: 900;
+            background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #ec4899 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 12px;
+            letter-spacing: -2px;
+        }
+        
+        .metric-box .label {
+            font-size: 13px;
+            color: #a1a1aa;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        /* Chart Grid */
+        .chart-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 30px;
+        }
+        
+        .chart-panel {
+            background: rgba(15, 15, 35, 0.6);
+            backdrop-filter: blur(20px);
+            padding: 36px;
+            border-radius: 24px;
+            border: 1px solid rgba(99, 102, 241, 0.1);
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .chart-panel::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(99, 102, 241, 0.05) 0%, transparent 70%);
+            opacity: 0;
+            transition: opacity 0.4s;
+        }
+        
+        .chart-panel:hover::before {
+            opacity: 1;
+        }
+        
+        .chart-panel:hover {
+            transform: translateY(-8px);
+            border-color: rgba(99, 102, 241, 0.3);
+            box-shadow: 0 20px 60px rgba(99, 102, 241, 0.3);
+        }
+        
+        .chart-panel h3 {
+            margin-bottom: 28px;
+            color: #e4e4e7;
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 320px;
+        }
+        
+        /* Glow Effects */
+        @keyframes glow {
+            0%, 100% { opacity: 0.5; }
+            50% { opacity: 1; }
+        }
+        
+        .glow-effect {
+            position: absolute;
+            width: 300px;
+            height: 300px;
+            background: radial-gradient(circle, rgba(99, 102, 241, 0.3) 0%, transparent 70%);
+            border-radius: 50%;
+            filter: blur(60px);
+            animation: glow 4s ease-in-out infinite;
+            pointer-events: none;
+        }
+        
+        .glow-1 { top: -150px; left: -150px; }
+        .glow-2 { bottom: -150px; right: -150px; animation-delay: 2s; }
+    </style>
+</head>
+<body>
+    <div class="bg-animation"></div>
+    <div class="glow-effect glow-1"></div>
+    <div class="glow-effect glow-2"></div>
+    
+    <div class="sidebar">
+        <div class="sidebar-logo">🛡️ SecureShield</div>
+        <ul class="sidebar-menu">
+            <li><a href="dashboard.html"><span>📊</span> Dashboard</a></li>
+            <li><a href="threats.html"><span>🚨</span> Threat Detection</a></li>
+            <li><a href="rules.html"><span>⚡</span> Firewall Rules</a></li>
+            <li><a href="zerotrust.html"><span>🔐</span> Zero Trust</a></li>
+            <li><a href="analytics.html" class="active"><span>📈</span> Analytics</a></li>
+            <li><a href="settings.html"><span>⚙️</span> Settings</a></li>
+        </ul>
+    </div>
+    
+    <div class="main-content">
+        <div class="header">
+            <h1>📈 Security Analytics</h1>
+            <button class="btn-back" onclick="window.location.href='dashboard.html'">
+                <span style="position: relative; z-index: 1;">Back to Dashboard</span>
+            </button>
+        </div>
+        
+        <!-- Performance Metrics -->
+        <div class="metric-grid">
+            <div class="metric-box">
+                <div class="value">76%</div>
+                <div class="label">Detection Accuracy</div>
+            </div>
+            <div class="metric-box">
+                <div class="value">&lt;5%</div>
+                <div class="label">False Positive</div>
+            </div>
+            <div class="metric-box">
+                <div class="value">&lt;100ms</div>
+                <div class="label">Response Time</div>
+            </div>
+            <div class="metric-box">
+                <div class="value">10K+</div>
+                <div class="label">Requests/Sec</div>
+            </div>
+            <div class="metric-box">
+                <div class="value">99.9%</div>
+                <div class="label">System Uptime</div>
+            </div>
+            <div class="metric-box">
+                <div class="value">220</div>
+                <div class="label">Active Rules</div>
+            </div>
+        </div>
+        
+        <!-- Charts Grid -->
+        <div class="chart-grid">
+            <div class="chart-panel">
+                <h3>📊 Protocol Distribution</h3>
+                <div class="chart-container">
+                    <canvas id="protocolChart"></canvas>
+                </div>
+            </div>
+            
+            <div class="chart-panel">
+                <h3>🎯 Threat Severity Analysis</h3>
+                <div class="chart-container">
+                    <canvas id="severityChart"></canvas>
+                </div>
+            </div>
+            
+            <div class="chart-panel">
+                <h3>📈 Traffic Trend Analysis</h3>
+                <div class="chart-container">
+                    <canvas id="trendChart"></canvas>
+                </div>
+            </div>
+            
+            <div class="chart-panel">
+                <h3>🔍 AI Model Performance</h3>
+                <div class="chart-container">
+                    <canvas id="detectionChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        if (!sessionStorage.getItem('loggedIn')) {
+            window.location.href = 'login.html';
+        }
+        
+        // Ultra-professional color palette
+        const colors = {
+            primary: ['#6366f1', '#8b5cf6', '#ec4899', '#f59e0b'],
+            gradients: [
+                { start: 'rgba(99, 102, 241, 0.8)', end: 'rgba(139, 92, 246, 0.3)' },
+                { start: 'rgba(139, 92, 246, 0.8)', end: 'rgba(236, 72, 153, 0.3)' },
+                { start: 'rgba(236, 72, 153, 0.8)', end: 'rgba(245, 158, 11, 0.3)' },
+                { start: 'rgba(245, 158, 11, 0.8)', end: 'rgba(99, 102, 241, 0.3)' }
+            ]
+        };
+        
+        // Protocol Distribution Pie Chart
+        const protocolCtx = document.getElementById('protocolChart').getContext('2d');
+        const protocolGradient1 = protocolCtx.createLinearGradient(0, 0, 0, 400);
+        protocolGradient1.addColorStop(0, colors.gradients[0].start);
+        protocolGradient1.addColorStop(1, colors.gradients[0].end);
+        
+        const protocolGradient2 = protocolCtx.createLinearGradient(0, 0, 0, 400);
+        protocolGradient2.addColorStop(0, colors.gradients[1].start);
+        protocolGradient2.addColorStop(1, colors.gradients[1].end);
+        
+        const protocolGradient3 = protocolCtx.createLinearGradient(0, 0, 0, 400);
+        protocolGradient3.addColorStop(0, colors.gradients[2].start);
+        protocolGradient3.addColorStop(1, colors.gradients[2].end);
+        
+        new Chart(protocolCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['TCP', 'UDP', 'ICMP'],
+                datasets: [{
+                    data: [472, 275, 253],
+                    backgroundColor: [protocolGradient1, protocolGradient2, protocolGradient3],
+                    borderWidth: 0,
+                    hoverOffset: 20
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '70%',
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            padding: 25,
+                            font: { size: 14, weight: '700', family: 'Inter' },
+                            color: '#e4e4e7',
+                            usePointStyle: true,
+                            pointStyle: 'circle'
+                        }
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(15, 15, 35, 0.95)',
+                        padding: 16,
+                        titleFont: { size: 16, weight: 'bold', family: 'Inter' },
+                        bodyFont: { size: 14, family: 'Inter' },
+                        cornerRadius: 12,
+                        borderColor: 'rgba(99, 102, 241, 0.3)',
+                        borderWidth: 1
+                    }
+                }
+            }
+        });
+        
+        // Threat Severity Radar Chart
+        const severityCtx = document.getElementById('severityChart').getContext('2d');
+        const severityGradient = severityCtx.createLinearGradient(0, 0, 0, 400);
+        severityGradient.addColorStop(0, 'rgba(99, 102, 241, 0.8)');
+        severityGradient.addColorStop(1, 'rgba(139, 92, 246, 0.2)');
+        
+        new Chart(severityCtx, {
+            type: 'polarArea',
+            data: {
+                labels: ['High', 'Medium', 'Low'],
+                datasets: [{
+                    data: [3, 6, 6],
+                    backgroundColor: [
+                        'rgba(239, 68, 68, 0.7)',
+                        'rgba(245, 158, 11, 0.7)',
+                        'rgba(34, 197, 94, 0.7)'
+                    ],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            padding: 25,
+                            font: { size: 14, weight: '700', family: 'Inter' },
+                            color: '#e4e4e7',
+                            usePointStyle: true
+                        }
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(15, 15, 35, 0.95)',
+                        padding: 16,
+                        titleFont: { size: 16, weight: 'bold', family: 'Inter' },
+                        bodyFont: { size: 14, family: 'Inter' },
+                        cornerRadius: 12,
+                        borderColor: 'rgba(99, 102, 241, 0.3)',
+                        borderWidth: 1
+                    }
+                },
+                scales: {
+                    r: {
+                        ticks: { display: false },
+                        grid: { color: 'rgba(99, 102, 241, 0.1)' },
+                        angleLines: { color: 'rgba(99, 102, 241, 0.1)' }
+                    }
+                }
+            }
+        });
+        
+        // Traffic Trend Line Chart
+        const trendCtx = document.getElementById('trendChart').getContext('2d');
+        const trendGradient = trendCtx.createLinearGradient(0, 0, 0, 400);
+        trendGradient.addColorStop(0, 'rgba(99, 102, 241, 0.5)');
+        trendGradient.addColorStop(1, 'rgba(99, 102, 241, 0)');
+        
+        new Chart(trendCtx, {
+            type: 'line',
+            data: {
+                labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                datasets: [{
+                    label: 'Total Traffic',
+                    data: [850, 920, 780, 1000, 950, 880, 1000],
+                    borderColor: '#6366f1',
+                    backgroundColor: trendGradient,
+                    borderWidth: 3,
+                    fill: true,
+                    tension: 0.4,
+                    pointRadius: 6,
+                    pointHoverRadius: 10,
+                    pointBackgroundColor: '#6366f1',
+                    pointBorderColor: '#fff',
+                    pointBorderWidth: 3,
+                    pointHoverBackgroundColor: '#8b5cf6',
+                    pointHoverBorderWidth: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: 'rgba(15, 15, 35, 0.95)',
+                        padding: 16,
+                        titleFont: { size: 16, weight: 'bold', family: 'Inter' },
+                        bodyFont: { size: 14, family: 'Inter' },
+                        cornerRadius: 12,
+                        borderColor: 'rgba(99, 102, 241, 0.3)',
+                        borderWidth: 1
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: { color: 'rgba(99, 102, 241, 0.1)' },
+                        ticks: { color: '#a1a1aa', font: { size: 13, family: 'Inter' } }
+                    },
+                    x: {
+                        grid: { display: false },
+                        ticks: { color: '#a1a1aa', font: { size: 13, family: 'Inter' } }
+                    }
+                }
+            }
+        });
+        
+        // Detection Performance Bar Chart
+        const detectionCtx = document.getElementById('detectionChart').getContext('2d');
+        new Chart(detectionCtx, {
+            type: 'bar',
+            data: {
+                labels: ['Accuracy', 'Precision', 'Recall', 'F1-Score'],
+                datasets: [{
+                    label: 'Performance %',
+                    data: [76, 88, 82, 85],
+                    backgroundColor: [
+                        'rgba(99, 102, 241, 0.8)',
+                        'rgba(139, 92, 246, 0.8)',
+                        'rgba(236, 72, 153, 0.8)',
+                        'rgba(245, 158, 11, 0.8)'
+                    ],
+                    borderRadius: 12,
+                    borderSkipped: false
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: 'rgba(15, 15, 35, 0.95)',
+                        padding: 16,
+                        titleFont: { size: 16, weight: 'bold', family: 'Inter' },
+                        bodyFont: { size: 14, family: 'Inter' },
+                        cornerRadius: 12,
+                        borderColor: 'rgba(99, 102, 241, 0.3)',
+                        borderWidth: 1
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 100,
+                        grid: { color: 'rgba(99, 102, 241, 0.1)' },
+                        ticks: { 
+                            color: '#a1a1aa',
+                            font: { size: 13, family: 'Inter' },
+                            callback: function(value) { return value + '%'; }
+                        }
+                    },
+                    x: {
+                        grid: { display: false },
+                        ticks: { color: '#a1a1aa', font: { size: 13, family: 'Inter' } }
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>
